@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# finds and lists all devshell cache
+
+GCROOTS="/nix/var/nix/gcroots/auto"
+
+if [[ ! -d "$GCROOTS" ]]; then
+    echo "Nix gcroots directory does not exist"
+    exit 1
+fi
+
+function humantime() {
+    local now="$(printf '%(%s)T' -1)"
+    local raw="$(( now - ${1:?} ))"
+
+    # NOTE intentionally not going below hours as its not important and can cause issues
+    # split it up so its human readable output like '4d 2h' etc
+    local months="$(( $raw / 2629800 ))"
+    local days="$(( $raw % 2629800 / 86400 ))"
+    local hours="$(( $raw % 2629800 % 86400 / 3600 ))"
+
+    local formatted_time=""
+
+    if [[ "$hours" -ne 0 ]]; then
+        formatted_time="$(printf '%dh' "$hours") $formatted_time"
+    fi
+
+    if [[ "$days" -ne 0 ]]; then
+        formatted_time="$(printf '%dd' "$days") $formatted_time"
+    fi
+
+    if [[ "$months" -ne 0 ]]; then
+        formatted_time="$(printf '%dm' "$months") $formatted_time"
+    fi
+
+    if [[ -z "$formatted_time" ]]; then
+        formatted_time="0h"
+    fi
+
+    # remove leftover spaces
+    printf "%s" "${formatted_time% }"
+}
+
+find "$GCROOTS" -maxdepth 1 -type l -printf '%T@ | %p\0' \
+    | while IFS= read -r -d '' entry; do
+        # use the mtime from find
+        mtime="${entry% | *}"
+        mtime="${mtime%\.*}"
+
+        # extract the path
+        path="${entry#* | }"
+
+        target="$(readlink "$path")"
+        if [[ "$target" =~ .*/".devshell2"/.* ]] && [[ -e "$target" ]]; then
+            project="${target%/.devshell2/*}"
+            devshell_hash="$(dirname "${target#*/.devshell2/}")"
+            printf "%s|%(%F)T (%s)|%s\n" "$project" "$mtime" "$(humantime $mtime)" "$devshell_hash"
+        fi
+done \
+    | sort -ru \
+    | column -t -s '|' -N '[Project],[Last Modified],[Hash]'
+

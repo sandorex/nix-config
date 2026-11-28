@@ -13,5 +13,9 @@ PointerAccelerationProfile=1
 PointerAcceleration=0.000
 PointerAccelerationProfile=1
 
+[Libinput][1241][64634][USB Gaming Mouse]
+PointerAcceleration=-0.200
+PointerAccelerationProfile=1
+
 [Mouse]
 cursorTheme=Breeze_Light

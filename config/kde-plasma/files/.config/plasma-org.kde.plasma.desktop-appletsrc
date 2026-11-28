@@ -78,20 +78,37 @@ plugin=org.kde.plasma.panelspacer
 immutability=1
 plugin=org.kde.plasma.panelspacer
 
-[Containments][3][Applets][4]
+[Containments][3][Applets][30]
 immutability=1
-plugin=org.kde.plasma.kickoff
+plugin=org.kde.plasma.icon
 
-[Containments][3][Applets][4][Configuration]
+[Containments][3][Applets][30][Configuration]
+localPath=/home/sandorex/.local/share/plasma_icons/Launcher (1).desktop
+url=file:///home/sandorex/.local/share/applications/Launcher.desktop
 
-[Containments][3][Applets][4][Configuration][ConfigDialog]
+[Containments][3][Applets][31]
+immutability=1
+plugin=org.kde.plasma.kicker
+
+[Containments][3][Applets][31][Configuration]
+
+[Containments][3][Applets][31][Configuration][ConfigDialog]
 DialogHeight=1020
 DialogWidth=1920
 
-[Containments][3][Applets][4][Configuration][General]
+[Containments][3][Applets][31][Configuration][General]
+favoriteSystemActions=reboot,shutdown,suspend
 favoritesPortedToKAstats=true
 icon=nix-snowflake-white
 systemFavorites=suspend\\,hibernate\\,reboot\\,shutdown
+
+[Containments][3][Applets][32]
+immutability=1
+plugin=org.kde.plasma.panelspacer
+
+[Containments][3][Applets][32][Configuration][General]
+expanding=false
+length=10
 
 [Containments][3][Applets][5]
 immutability=1
@@ -204,6 +221,10 @@ DialogWidth=810
 immutability=1
 plugin=org.kde.plasma.bluetooth
 
+[Containments][3][Applets][8][Applets][33]
+immutability=1
+plugin=org.kde.kdeconnect
+
 [Containments][3][Applets][8][Applets][9]
 immutability=1
 plugin=org.kde.plasma.cameraindicator
@@ -213,12 +234,12 @@ DialogHeight=540
 DialogWidth=720
 
 [Containments][3][Applets][8][General]
-extraItems=org.kde.plasma.cameraindicator,org.kde.plasma.clipboard,org.kde.plasma.notifications,org.kde.plasma.devicenotifier,org.kde.plasma.manage-inputmethod,org.kde.plasma.networkmanagement,org.kde.plasma.volume,org.kde.kscreen,org.kde.plasma.keyboardlayout,org.kde.plasma.brightness,org.kde.plasma.keyboardindicator,org.kde.plasma.printmanager,org.kde.plasma.bluetooth,org.kde.plasma.weather,org.kde.plasma.battery
-knownItems=org.kde.plasma.cameraindicator,org.kde.plasma.clipboard,org.kde.plasma.notifications,org.kde.plasma.devicenotifier,org.kde.plasma.manage-inputmethod,org.kde.plasma.mediacontroller,org.kde.plasma.networkmanagement,org.kde.plasma.volume,org.kde.kscreen,org.kde.plasma.keyboardlayout,org.kde.plasma.brightness,org.kde.plasma.keyboardindicator,org.kde.plasma.printmanager,org.kde.plasma.battery,org.kde.plasma.bluetooth,org.kde.plasma.weather
+extraItems=org.kde.plasma.cameraindicator,org.kde.plasma.clipboard,org.kde.plasma.notifications,org.kde.plasma.devicenotifier,org.kde.plasma.manage-inputmethod,org.kde.plasma.networkmanagement,org.kde.plasma.volume,org.kde.kscreen,org.kde.plasma.keyboardlayout,org.kde.plasma.brightness,org.kde.plasma.keyboardindicator,org.kde.plasma.printmanager,org.kde.plasma.bluetooth,org.kde.plasma.weather,org.kde.plasma.battery,org.kde.kdeconnect
+knownItems=org.kde.plasma.cameraindicator,org.kde.plasma.clipboard,org.kde.plasma.notifications,org.kde.plasma.devicenotifier,org.kde.plasma.manage-inputmethod,org.kde.plasma.mediacontroller,org.kde.plasma.networkmanagement,org.kde.plasma.volume,org.kde.kscreen,org.kde.plasma.keyboardlayout,org.kde.plasma.brightness,org.kde.plasma.keyboardindicator,org.kde.plasma.printmanager,org.kde.plasma.battery,org.kde.plasma.bluetooth,org.kde.plasma.weather,org.kde.kdeconnect
 shownItems=org.kde.plasma.brightness,org.kde.plasma.bluetooth
 
 [Containments][3][General]
-AppletOrder=5;25;4;6;7;26;8;21;22
+AppletOrder=31;32;5;25;30;6;7;26;8;21;22
 
 [ScreenMapping]
 itemsOnDisabledScreens=

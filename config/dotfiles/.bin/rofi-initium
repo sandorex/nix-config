@@ -12,7 +12,7 @@ if [[ "$1" == "favorites" ]]; then
 fi
 
 rofi -kb-accept-alt "" \
-     -kb-custom-1 "Shift+Return" \
+     -kb-custom-1 "Shift+Return,MouseMiddle" \
      -kb-custom-2 "F1" \
      "${rofi_args[@]}" \
      -modi "s:initium ${initium_args[*]} rofi" \

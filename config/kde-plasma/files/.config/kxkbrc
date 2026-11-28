@@ -1,5 +1,5 @@
 [Layout]
 LayoutList=us
-Options=caps:escape
+Options=caps:ctrl_modifier
 ResetOldOptions=true
 Use=true

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# resets ld interpreter path
+
+set -euo pipefail
+
+INTERPRETER_PATH="/lib64/ld-linux-x86-64.so.2"
+
+if ! command -v patchelf &>/dev/null; then
+    # basically runs using nix if its not available
+    if command -v nix &>/dev/null; then
+        function patchelf() { nix run nixpkgs\#patchelf -- "$@"; }
+
+        if ! [[ -e "$INTERPRETER_PATH" ]]; then
+            echo "Please install nix-ld for this to work properly!"
+        fi
+    else
+        echo "No patchelf or nix"
+        exit 1
+    fi
+fi
+
+patchelf --set-interpreter "$INTERPRETER_PATH" "${1:?No target provided}"
+echo "Interpreter path has been reset to default value ('$INTERPRETER_PATH')"
