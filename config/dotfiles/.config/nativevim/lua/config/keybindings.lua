@@ -17,6 +17,9 @@ local function deprecated(msg)
     end
 end
 
+-- stop snippets when exiting insert mode
+map({ 'n', 'i' }, '<Esc>', '<Esc>:lua vim.snippet.stop()<CR>', { noremap = true, silent = true })
+
 -------------------------------------------------------------------------------
 -- Movement keybindings                                                      --
 -------------------------------------------------------------------------------
@@ -34,7 +37,7 @@ map("n", "<leader>F", "<cmd>e .<cr>", { desc = "Open netrw in CWD" })
 map("n", "<leader>w", "<cmd>w<cr>", { desc = "Write" })
 map("n", "<leader>q", deprecated("Use <c-w>c to close window or ZZ to close/quit"))
 
-map("n", "<leader>u", function() require("undotree").open() end, { desc = "Open undotree plugin" })
+map("n", "<leader>U", function() require("undotree").open() end, { desc = "Open undotree plugin" })
 map("n", "<s-u>", "<cmd>redo<cr>", { desc = "Redo" })
 
 -- with single snippet key show fuzzy picker
@@ -75,29 +78,40 @@ map('n', '<M-Down>', '<cmd>m .+1<cr>==', { desc = 'Move line down', silent = tru
 map('v', '<M-Up>', ":m '<-2<cr>gv=gv", { desc = 'Move lines up', silent = true })
 map('v', '<M-Down>', ":m '>+1<cr>gv=gv", { desc = 'move lines down', silent = true })
 
--- TODO does not work with block selection
+-- TODO does not work with block selection, should do the thing for each line
+-- TODO update for 0.13 with atoms
 local pairs = {
     ["<"] = ">",
     ["("] = ")",
     ["["] = "]",
     ["{"] = "}",
 }
-map("v", '<M-s>', function()
-    if vim.fn.mode() == "" then
-        vim.notify("Surround does not yet support visual block mode", vim.log.levels.ERROR)
-        return
+local function surround(goto_start)
+    return function()
+        if vim.fn.mode() == "" then
+            vim.notify("Surround does not yet support visual block mode", vim.log.levels.ERROR)
+            return
+        end
+
+        local count = vim.v.count1
+        local ch = vim.fn.nr2char(vim.fn.getchar(-1))
+        local ch2 = pairs[ch] or ch
+
+        -- replace selection
+        vim.cmd("normal! c")
+
+        -- paste while repeating character pressed
+        local text = string.rep(ch, count) .. vim.fn.getreg('"') .. string.rep(ch2, count)
+        vim.api.nvim_paste(text, false, -1)
+
+        if goto_start then
+            local pos = vim.api.nvim_win_get_cursor(0)
+            vim.api.nvim_win_set_cursor(0, {pos[1], pos[2] - text:len() + 1})
+        end
     end
-
-    local count = vim.v.count1
-    local ch = vim.fn.nr2char(vim.fn.getchar(-1))
-    local ch2 = pairs[ch] or ch
-
-    -- replace selection
-    vim.cmd("normal! c")
-
-    -- paste while repeating character pressed
-    vim.api.nvim_paste(string.rep(ch, count) .. vim.fn.getreg('"') .. string.rep(ch2, count), false, -1)
-end, { desc = "Surround selection" })
+end
+map("v", '<M-s>', surround(false), { desc = "Surround selection" })
+map("v", '<M-S-s>', surround(true), { desc = "Surround selection, goto beginning" })
 
 -- terminal
 map("t", "<c-\\><c-\\>", "<c-\\><c-n>", { desc = "Exit terminal insert mode" })

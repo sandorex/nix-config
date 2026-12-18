@@ -10,3 +10,4 @@ require("config.keybindings")
 require("config.tabline")
 require("config.context_menu")
 require("config.highlight")
+require("config.plugins") -- TODO should it be first or last?

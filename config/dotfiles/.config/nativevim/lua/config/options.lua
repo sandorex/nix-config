@@ -28,6 +28,9 @@ vim.opt.listchars = {       -- NOTE: using `vim.opt` instead of `vim.o` to pass 
     precedes = "«",
 }
 
+-- replace the end of buffer character with a comma
+vim.opt.fillchars:append({ eob = "." })
+
 vim.opt.diffopt:append("linematch:60") -- second stage diff to align lines
 
 vim.o.confirm = true     -- show dialog for unsaved file(s) before quit
