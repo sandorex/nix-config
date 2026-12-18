@@ -1,7 +1,22 @@
 { config, lib, pkgs, ... }:
 
 {
-  options.my.gaming.enable = lib.mkEnableOption "Enable gaming support (steam and stuff)";
+  options.my.gaming = {
+    enable = lib.mkEnableOption "Enable gaming support (steam and stuff)";
+    shader_cache = {
+      size = lib.mkOption {
+        default = 10;
+        type = lib.types.int;
+        description = "Explicitly set size of shader cache in gigabytes";
+      };
+
+      path = lib.mkOption {
+        default = null;
+        type = with lib.types; nullOr path;
+        description = "Explicitly set location of shader cache (usually defaults to $XDG_CACHE_HOME/mesa_shader_cache)";
+      };
+    };
+  };
 
   config = lib.mkIf config.my.gaming.enable {
     programs.steam.enable = true;
@@ -14,11 +29,17 @@
       mangohud
     ];
 
-    # changes scheduling should fix audio crackling
     security.rtkit.enable = true;
 
     # autoload ntsync on boot for proper proton experience
     boot.initrd.kernelModules = [ "ntsync" ];
+
+    # set MESA shader cache env vars
+    environment.variables = {
+      MESA_SHADER_CACHE_MAX_SIZE = "${toString config.my.gaming.shader_cache.size}G";
+    } // lib.optionalAttrs (config.my.gaming.shader_cache.path != null) {
+      MESA_SHADER_CACHE_DIR = config.my.gaming.shader_cache.path;
+    };
 
     my.flatpak.install = [
       "com.usebottles.bottles"                        # general purpose proton/wine launcher

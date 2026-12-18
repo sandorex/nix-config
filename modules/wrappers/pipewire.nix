@@ -29,7 +29,7 @@
         quantum-fix = {
           "context.properties" = {
             "default.clock.rate" = 48000;
-            "default.clock.allowed-rates" = [48000];
+            "default.clock.allowed-rates" = [ 44100 48000 ];
 
             # default latency is 16.66ms
             "default.clock.quantum" = 800;       # default 1024

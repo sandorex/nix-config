@@ -45,32 +45,39 @@
   };
 
   environment.systemPackages = with pkgs; [
+    # browsers
     librewolf
     (vivaldi.override {
+      # NOTE --password-store is for messing with window managers others might be useless
       commandLineArgs = "--ignore-gpu-blocklist --enable-zero-copy --password-store=kwallet6";
     })
+
+    # other apps
     libreoffice
     krita
     inkscape
     orca-slicer
-    qbittorrent
+    qbittorrent       # the torrent
+    gale              # game mod manager
+    obs-studio        # recording
 
+    # utilties
     ffmpeg
-    mc      # midnight commander file manager
-    yt-dlp  # youtube downloader
-    nushell # the best shell
-    buildah # container builder thingy
-    gvisor  # container runtime thingy
-
-    btop           # tui system monitor
-    rofi           # for some scripts
-    mpv            # scriptable media player
-    proycon-wayout # wayland text widget thingy
-
+    mc                # midnight commander file manager
+    yt-dlp            # youtube downloader
+    nushell           # the best shell
+    buildah           # container builder thingy
+    gvisor            # container runtime thingy
+    bubblewrap        # sandboxing
+    btop              # tui system monitor
+    rofi              # for some scripts
+    mpv               # scriptable media player
+    proycon-wayout    # wayland text widget thingy
     nvtopPackages.amd # gpu usage monitor
-    my.breezex # cursor theme
+    btrfs-progs       # btrfs tools # TODO is this the right place to put it?
 
-    btrfs-progs # btrfs tools
+    # theming / extras
+    my.breezex # cursor theme
   ];
 
   services.udev.packages = with pkgs; [
@@ -101,7 +108,6 @@
   my.ddcutil.enable = true;
 
   my.flatpak.install = [
-    "com.obsproject.Studio"
     "com.stremio.Stremio"
     "md.obsidian.Obsidian"
     "org.freecad.FreeCAD"
