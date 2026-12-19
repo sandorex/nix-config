@@ -25,8 +25,9 @@ find "$PROJECTS_DIR" -maxdepth 1 -type l -and -xtype d -printf '%T@ %p\0' \
 
         flags=()
 
-        if [[ -e "$path/.devshell2" ]]; then
-            flags+=("D")
+        # git flag
+        if [[ -d "$path/.git" ]]; then
+            flags+=( "G" )
         fi
 
         printf "%s|%(%F)T|${flags[*]}\n" "$(basename "$path")" "$(stat -c %Y "$path")"

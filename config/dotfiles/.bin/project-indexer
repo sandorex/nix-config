@@ -1,137 +1,96 @@
-#!/usr/bin/env python3
-# project indexing tool
+#!/usr/bin/env bash
+# projects managing utility
 
-import click
-import os
+set -euo pipefail
 
-from os.path import join, exists
-from typing import List
-from enum import StrEnum, auto
+DIR_TEMP_SUFFIX=".temp"
+DIR_RECENT="recent"
+DIR_ARCHIVE="archive"
 
-class Tags(StrEnum):
-    Rust = auto()
-    Zig = auto()
-    Python = auto()
+DIR_RECENT_TEMP="${DIR_RECENT}${DIR_TEMP_SUFFIX}"
+DIR_ARCHIVE_TEMP="${DIR_ARCHIVE}${DIR_TEMP_SUFFIX}"
 
-    Godot = auto()
-    Android = auto()
+cd "${1:?No output directory provided}"
+shift
 
-    CMake = auto()
-    Make = auto()
+if [[ "$#" -eq 0 ]]; then
+    echo "Please provide projects directories"
+    exit 1
+fi
 
-    Web = auto()
-    TS = auto()
+root_dirs=("$@")
 
-    # tags not related to language
-    # do not use in the FILES dictionary
-    Other = auto()
-
-    Git = auto()
-
-    # TODO check origin remote
-    # git repository that i own
-    GitOwned = auto()
-
-# TODO add glob option
-FILES = {
-    'Cargo.toml': [Tags.Rust],
-    'build.zig': [Tags.Zig],
-    'pyproject.toml': [Tags.Python],
-
-    'project.godot': [Tags.Godot],
-    'build.gradle': [Tags.Android],
-
-    'CMakeLists.txt': [Tags.CMake],
-
-    'package.json': [Tags.Web],
-    'tsconfig.json': [Tags.TS],
+# deletes a directory if it only contains directories and links
+function safe_delete_dir() {
+    local dir="${1:?}"
+    local files="$(find "$dir" -not \( -type l -or  -type d \))"
+    if [[ -d "$dir" && -z "$files" ]]; then
+        rm -rf -- "$dir"
+    else
+        echo "Refusing to delete '$dir' it contains files:"
+        echo "$files"
+        exit 1
+    fi
 }
 
-def get_tags_from_dir(path, quiet=True) -> List[str]:
-    all_tags = []
+function link() {
+    local target="${1:?}"
+    local link="${2:?}"
 
-    for filename, tags in FILES.items():
-        full_path = join(path, filename)
-        if exists(full_path):
-            all_tags.extend(tags)
+    # make the path relative to the link
+    target="$(realpath -s --relative-to="$(dirname "$link")" "$target")"
 
-            if not quiet:
-                print(f'adding following tags cause of \'{full_path}\'')
-                for t in tags:
-                    print('  ' + str(t))
+    # if it exists append random number on the end
+    if [[ -L "$link" || -e "$link" ]]; then
+        echo "WARNING: multiple projects with name '$(basename "$link")'"
+        link="${link}_$RANDOM"
+    fi
 
-    # keep only unique tags
-    return list(set(all_tags))
+    ln -s "$target" "$link"
+}
 
-# def get_project_mtime(path):
-#     times = []
-#     for f in os.listdir(path):
-#         full_path = join(path, f)
-#         if isfile(full_path):
-#             times.append(os.path.getmtime(full_path))
+# do not use linefeed if not a terminal
+if [ -t 1 ]; then
+    function print() {
+        printf "%s\r" "${1:?}"
+    }
+else
+    function print() {
+        printf "%s\n" "${1:?}"
+    }
+fi
 
-#     # if there are not files then no mtime
-#     if not times:
-#         return None
+[[ -d "$DIR_RECENT_TEMP" ]] && safe_delete_dir "$DIR_RECENT_TEMP"
+[[ -d "$DIR_ARCHIVE_TEMP" ]] && safe_delete_dir "$DIR_ARCHIVE_TEMP"
 
-#     # return largest / most recent mtime
-#     return max(times)
+mkdir -p "$DIR_RECENT" "$DIR_ARCHIVE" "$DIR_RECENT_TEMP" "$DIR_ARCHIVE_TEMP"
 
-def get_projects(path):
-    for f in os.listdir(path):
-        full_path = join(path, f)
-        if os.path.isdir(full_path):
-            yield full_path
+# get current time in seconds
+currtime="$(printf '%(%s)T' -1)"
 
-# # check if any links point to non-existing projects or wrong projects
-# def check_links(target_dir):
-#     pass
+readarray -d '' project_dirs < <(find "${root_dirs[@]}" -maxdepth 2 -path "*/@*/*" -type d -printf '%T@|%p\0')
+for raw in "${project_dirs[@]}"; do
+    mtime="${raw%%\.*}"
+    path="${raw#*|}"
+    name="$(basename "$path")"
+    root="$(dirname "$path")"
 
-def create_links(target_dir, projects_dir, verbose):
-    projects = get_projects(projects_dir)
+    # longer than 2 months is archive
+    if (( $currtime - $mtime > 5184000 )); then
+        link "$path" "$DIR_ARCHIVE_TEMP/$name"
+    else
+        link "$path" "$DIR_RECENT_TEMP/$name"
+    fi
 
-    os.makedirs(join(target_dir, 'by-tag'), exist_ok=True)
+    # NOTE nice progress bar by just overwriting whatever was written at the moment
+    print "Project '$name'                      "
+done
 
-    for proj in projects:
-        tags = get_tags_from_dir(proj)
-        proj_name = os.path.basename(proj)
+print "Done                             "
 
-        # when no other tags just lump it in the other
-        if not tags:
-            tags = [Tags.Other]
+# replace the dirs to reduce chance of errors cause they dissapeared
+safe_delete_dir "$DIR_RECENT"
+mv "$DIR_RECENT_TEMP" "$DIR_RECENT"
 
-        if exists(join(proj, '.git')):
-            # TODO check if git repository is owned by me
-            tags.append(Tags.Git)
-
-        if verbose:
-            print(f'{proj_name}: {' '.join(str(x) for x in tags)}')
-
-        for tag in tags:
-            # NOTE i do not want absolute links here!
-            link_dest = join(target_dir, 'by-tag', tag, proj_name)
-            link_target = os.path.relpath(proj, os.path.dirname(link_dest))
-            print(f'  {link_dest} -> {link_target}')
-
-            os.makedirs(join(target_dir, 'by-tag', tag), exist_ok=True)
-
-            try:
-                # delete the link so it can be updated
-                os.remove(link_dest)
-            except FileNotFoundError:
-                pass
-
-            os.symlink(link_target, link_dest)
-
-# TODO add option for multiple paths for projects to reside in
-@click.command()
-@click.version_option('0.1')
-# @click.option('--index', is_flag=True, default=False, help='reindex tags')
-@click.option('--directory', 'target_dir', metavar='path', default='.', help='create links in directory instead of cwd')
-@click.option('--projects', 'projects_dir', metavar='path', required=True, help='find projects in directory')
-@click.option('-v', '--verbose', is_flag=True, default=False, help='print logging information during indexing')
-def cli(target_dir, projects_dir, verbose):
-    create_links(target_dir, projects_dir, verbose)
-
-if __name__ == '__main__':
-    cli()
+safe_delete_dir "$DIR_ARCHIVE"
+mv "$DIR_ARCHIVE_TEMP" "$DIR_ARCHIVE"

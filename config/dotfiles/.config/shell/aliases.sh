@@ -33,6 +33,10 @@ alias trash='gio trash'
 alias trash-list='gio trash --list'
 alias trash-restore='gio trash --restore'
 
+# simple function to create a temp directory
+temp() {
+    cd "$(mktemp -d /tmp/${1:-tmp}.XXXXXXXXXX)"
+}
 # use bat if available
 if command -v bat &>/dev/null; then
     alias cat='bat --style=plain'

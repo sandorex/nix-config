@@ -45,8 +45,9 @@ local plugins = {
                     vim.keymap.set(mode, l, r, opts)
                 end
 
-                map("n", '<leader>tg', gitsigns.toggle_deleted, { desc = "Git toggle deleted preview" })
+                map("n", '<leader>tgd', gitsigns.toggle_deleted, { desc = "Git toggle deleted preview" })
                 map('n', '<leader>tgw', gitsigns.toggle_word_diff, { desc = "Git toggle word diff" })
+                map("n", '<leader>tgD', gitsigns.detach, { desc = "Git disable for current buffer" })
 
                 -- Navigation
                 map('n', ']c', function()

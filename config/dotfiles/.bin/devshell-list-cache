@@ -2,6 +2,7 @@
 # finds and lists all devshell cache
 
 GCROOTS="/nix/var/nix/gcroots/auto"
+DEVSHELL_DIR=".devshell2"
 
 if [[ ! -d "$GCROOTS" ]]; then
     echo "Nix gcroots directory does not exist"
@@ -50,12 +51,17 @@ find "$GCROOTS" -maxdepth 1 -type l -printf '%T@ | %p\0' \
         path="${entry#* | }"
 
         target="$(readlink "$path")"
-        if [[ "$target" =~ .*/".devshell2"/.* ]] && [[ -e "$target" ]]; then
+        if [[ "$target" =~ .*/"$DEVSHELL_DIR"/.* ]] && [[ -e "$target" ]]; then
             project="${target%/.devshell2/*}"
-            devshell_hash="$(dirname "${target#*/.devshell2/}")"
-            printf "%s|%(%F)T (%s)|%s\n" "$project" "$mtime" "$(humantime $mtime)" "$devshell_hash"
+            devshell_hash="$(dirname "${target#*/$DEVSHELL_DIR/}")"
+            printf "%s|%(%F)T (%s)|%s|%s\n" \
+                "$project" \
+                "$mtime" \
+                "$(humantime $mtime)" \
+                "$devshell_hash" \
+                "$(du -sh "$project/$DEVSHELL_DIR/" | cut -f1)"
         fi
 done \
     | sort -ru \
-    | column -t -s '|' -N '[Project],[Last Modified],[Hash]'
+    | column -t -s '|' -N '[Project],[Last Modified],[Hash],[Extras Size]'
 
