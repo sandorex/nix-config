@@ -1,96 +1,107 @@
 #!/usr/bin/env bash
-# projects managing utility
+# creates links for projects automatically, should be safe to use
+#
+# this is meant as solution for my problem of way too many projects scattered
+# across different drives (SSD, HDD1, HDD2), it is basically a link farm meant
+# to be ran periodically
 
 set -euo pipefail
 
-DIR_TEMP_SUFFIX=".temp"
-DIR_RECENT="recent"
-DIR_ARCHIVE="archive"
+ARCHIVE_THRESHOLD_DAYS=90
 
-DIR_RECENT_TEMP="${DIR_RECENT}${DIR_TEMP_SUFFIX}"
-DIR_ARCHIVE_TEMP="${DIR_ARCHIVE}${DIR_TEMP_SUFFIX}"
+dir_recent="" # root of the target directory
+dir_archive="/archive"
 
-cd "${1:?No output directory provided}"
-shift
+function print_help() {
+    cat <<EOF
+Usage: $(basename "$0") <target_dir> [<projects_dirs...>]
+
+Manages links for each project in projects_dirs in target_dir, similar to
+stow, links are recreated each time
+
+If no projects_dir is provided then it will clean managed links and exit
+
+Projects will be linked in '${dir_recent:-./}' if modified recently ($ARCHIVE_THRESHOLD_DAYS days), otherwise
+it goes into '${dir_archive}' directory
+
+All links that are managed by this script are suffixed with an underscore '_'
+and will be deleted automatically, other links will not be touched
+
+EOF
+}
 
 if [[ "$#" -eq 0 ]]; then
-    echo "Please provide projects directories"
+    print_help
     exit 1
 fi
 
-root_dirs=("$@")
+target_path="$1"
+shift
 
-# deletes a directory if it only contains directories and links
-function safe_delete_dir() {
-    local dir="${1:?}"
-    local files="$(find "$dir" -not \( -type l -or  -type d \))"
-    if [[ -d "$dir" && -z "$files" ]]; then
-        rm -rf -- "$dir"
-    else
-        echo "Refusing to delete '$dir' it contains files:"
-        echo "$files"
-        exit 1
-    fi
-}
-
-function link() {
-    local target="${1:?}"
-    local link="${2:?}"
-
-    # make the path relative to the link
-    target="$(realpath -s --relative-to="$(dirname "$link")" "$target")"
-
-    # if it exists append random number on the end
-    if [[ -L "$link" || -e "$link" ]]; then
-        echo "WARNING: multiple projects with name '$(basename "$link")'"
-        link="${link}_$RANDOM"
-    fi
-
-    ln -s "$target" "$link"
-}
-
-# do not use linefeed if not a terminal
-if [ -t 1 ]; then
-    function print() {
-        printf "%s\r" "${1:?}"
-    }
-else
-    function print() {
-        printf "%s\n" "${1:?}"
-    }
+if [[ -z "$target_path" ]]; then
+    echo "Invalid target path '$target_path'"
+    echo
+    print_help
+    exit 1
 fi
 
-[[ -d "$DIR_RECENT_TEMP" ]] && safe_delete_dir "$DIR_RECENT_TEMP"
-[[ -d "$DIR_ARCHIVE_TEMP" ]] && safe_delete_dir "$DIR_ARCHIVE_TEMP"
+ARCHIVE_THRESHOLD="$(( $ARCHIVE_THRESHOLD_DAYS * 86400 ))"
+dir_recent="$target_path${dir_recent}"
+dir_archive="$target_path${dir_archive}"
 
-mkdir -p "$DIR_RECENT" "$DIR_ARCHIVE" "$DIR_RECENT_TEMP" "$DIR_ARCHIVE_TEMP"
+function clean() {
+    find "$dir_archive" "$dir_recent" -maxdepth 1 -type l -name "*_" -delete
+}
+
+# do not error out on non-existing root directories
+proj_dirs=()
+for proj_dir in "$@"; do
+    if [[ -d "$proj_dir" ]]; then
+        proj_dirs+=("$proj_dir")
+    fi
+done
+
+if [[ "${#proj_dirs[@]}" -eq 0 ]]; then
+    echo "No projects directories provided, cleaning links"
+    clean
+
+    # NOTE it is not an error but there is nothing to do
+    exit 0
+fi
+
+mkdir -p "$dir_recent" "$dir_archive"
 
 # get current time in seconds
 currtime="$(printf '%(%s)T' -1)"
 
-readarray -d '' project_dirs < <(find "${root_dirs[@]}" -maxdepth 2 -path "*/@*/*" -type d -printf '%T@|%p\0')
+paths_archive=()
+paths_recent=()
+
+readarray -d '' project_dirs < <(find "${proj_dirs[@]}" -mindepth 1 -maxdepth 1 -type d -printf '%T@|%p\0')
 for raw in "${project_dirs[@]}"; do
     mtime="${raw%%\.*}"
     path="${raw#*|}"
-    name="$(basename "$path")"
-    root="$(dirname "$path")"
 
-    # longer than 2 months is archive
-    if (( $currtime - $mtime > 5184000 )); then
-        link "$path" "$DIR_ARCHIVE_TEMP/$name"
+    if (( $currtime - $mtime > $ARCHIVE_THRESHOLD )); then
+        paths_archive+=("$path")
     else
-        link "$path" "$DIR_RECENT_TEMP/$name"
+        paths_recent+=("$path")
     fi
-
-    # NOTE nice progress bar by just overwriting whatever was written at the moment
-    print "Project '$name'                      "
 done
 
-print "Done                             "
+# NOTE all links created by this script will have '_' suffix so they are easy to find and cleanup
 
-# replace the dirs to reduce chance of errors cause they dissapeared
-safe_delete_dir "$DIR_RECENT"
-mv "$DIR_RECENT_TEMP" "$DIR_RECENT"
+if [[ "${#paths_recent[@]}" -ne 0 ]]; then
+    for target in "${paths_recent[@]}"; do
+        ln -vrs "$target" "$dir_recent/$(basename "$target")_"
+    done
+fi
 
-safe_delete_dir "$DIR_ARCHIVE"
-mv "$DIR_ARCHIVE_TEMP" "$DIR_ARCHIVE"
+if [[ "${#paths_archive[@]}" -ne 0 ]]; then
+    for target in "${paths_archive[@]}"; do
+        ln -vrs "$target" "$dir_archive/$(basename "$target")_"
+    done
+fi
+
+count="$(( "${#paths_recent[@]}" + "${#paths_archive[@]}" ))"
+echo "Created $count links"
