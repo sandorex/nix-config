@@ -1,2 +1,2 @@
 [Context]
-filesystems=~/slowmf/Torrent:ro;/home/sandorex/slowmf/Bottles:create;
+filesystems=/home/sandorex/hdd1/Bottles;/home/sandorex/hdd1/Torrent:ro;/home/sandorex/Downloads:ro;/home/sandorex/hdd2/Bottles;
