@@ -85,9 +85,41 @@
     platformio-core.udev
   ];
 
-  # fonts.packages = with pkgs; [
-  #   nerd-fonts.bigblue-terminal # funky pixel-y font
-  # ];
+  systemd.user.services.index-projects =
+  let
+    home = "/home/${config.my.user}";
+    indexer-script = "${home}/.bin/project-indexer"; # TODO use it from dotfiles dir?
+    directories = {
+      "${home}/Projects" = [
+        "${home}/Projects/hdd1"
+        "${home}/Projects/hdd2"
+      ];
+    };
+  in {
+    description = "Index projects";
+    path = [ pkgs.bash ];
+    serviceConfig = {
+      Type = "oneshot";
+      User = config.my.user;
+    };
+
+    enableStrictShellChecks = true;
+    script = lib.pipe directories [
+      # basically just index each directory
+      (builtins.mapAttrs (target: dirs: "${indexer-script} ${target} ${builtins.concatStringsSep " " dirs}"))
+      builtins.attrValues
+      (builtins.concatStringsSep "\n")
+    ];
+  };
+
+  systemd.user.timers.index-projects = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      RandomizedDelaySec = "1min";          # delay on boot
+      OnCalendar = "*-*-* 00..23/6:00:00";  # every 6 hours
+      Persistent = true;                    # run immediately if last interval was missed
+    };
+  };
 
   # # install zerotier but do not autostart it
   # services.zerotierone.enable = true;

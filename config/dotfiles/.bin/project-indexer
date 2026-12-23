@@ -8,6 +8,8 @@
 set -euo pipefail
 
 ARCHIVE_THRESHOLD_DAYS=60
+
+# args added to find command when looking for project directories
 FIND_EXTRA_ARGS=(
     # ignore hidden directories (like .Trash-1000)
     -not -name ".*"
@@ -56,7 +58,6 @@ ARCHIVE_THRESHOLD="$(( $ARCHIVE_THRESHOLD_DAYS * 86400 ))"
 dir_recent="$target_path${dir_recent}"
 dir_archive="$target_path${dir_archive}"
 
-# NOTE just add options here to ignore specific paths
 function find_projects() {
     find "$@" \
         -mindepth 1 \
